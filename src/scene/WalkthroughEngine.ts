@@ -33,8 +33,8 @@ export const VIEWPOINT_PRESETS: ViewpointPreset[] = [
   {
     id: 'conference',
     label: 'Conference',
-    position: [4.35, 1.65, 2.65],
-    lookAt: [1.4, 1.15, 0.9],
+    position: [1.3, 1.65, 2.85],
+    lookAt: [-1.65, 1.1, 1.3],
   },
   {
     id: 'workstations',
@@ -109,8 +109,9 @@ function getZoneForPosition(x: number, z: number): string {
   if (x < -7.45 && z <= -1.9) return 'WC';
   if (x >= -7.45 && x < -5.75 && z <= -1.9) return 'WC Voorportaal';
   if (x >= -5.75 && x < -3.7 && z <= -1.9) return 'Keukentje';
-  if (x >= -0.4 && x <= 4.3 && z > -1.1) return 'Conference Table';
-  if (x < -3.7 && z > -1.9) return 'Workstations & Storage';
+  if (x >= -3.65 && x <= 0.45 && z > -1.1) return 'Conference Table';
+  if (x > 0.45 && x < 4.7 && z > -1.1) return 'Coordinator Desk';
+  if (x < -3.65 && z > -1.9) return 'Workstations & Storage';
   return 'Open Workspace';
 }
 

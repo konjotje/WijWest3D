@@ -1108,17 +1108,17 @@ export function buildWijWestEnvironment(
   scene.add(workstations);
   collisions.addCentered('workstations-cluster', -5.7, 1.55, 2.35, 2.75);
 
-  // Center-Mid: Single Coordinator Workstation
-  const singleWs = createSingleWorkstation(mats, geos);
-  singleWs.position.set(-2.45, 0, 1.35);
-  scene.add(singleWs);
-  collisions.addCentered('workstation-single', -2.45, 1.35, 1.75, 1.45);
-
-  // Center: Large Rectangular Conference Table with 10 Grey Chairs
+  // Center-Left: Large Rectangular Conference Table with 10 Grey Chairs (swapped with small table)
   const conference = createConferenceEnsemble(mats, geos);
-  conference.position.set(1.8, 0, 1.25);
+  conference.position.set(-1.65, 0, 1.3);
   scene.add(conference);
-  collisions.addCentered('conference-table', 1.8, 1.25, 3.85, 2.05);
+  collisions.addCentered('conference-table', -1.65, 1.3, 3.85, 2.05);
+
+  // Center-Right: Small Single Coordinator Table / Desk
+  const singleWs = createSingleWorkstation(mats, geos);
+  singleWs.position.set(2.35, 0, 1.3);
+  scene.add(singleWs);
+  collisions.addCentered('workstation-single', 2.35, 1.3, 1.75, 1.45);
 
   // Front-Right (shifted forward from spaanplaat wall so visitor can walk & stand behind it): Curved Wooden-Slat Reception Desk
   const reception = createReceptionDesk(mats, geos);
