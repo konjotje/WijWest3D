@@ -134,7 +134,9 @@ export class WalkthroughEngine {
   private builtScene: ReturnType<typeof buildWijWestEnvironment>;
 
   private keys: Record<string, boolean> = {};
-  private isDragging = false;
+  private virtualStrafe = 0;
+  private virtualForward = 0;
+  private lookPointerId: number | null = null;
   private lastPointerX = 0;
   private lastPointerY = 0;
 
@@ -167,7 +169,9 @@ export class WalkthroughEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.92;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    const maxDpr = isCoarsePointer ? 1.5 : 2;
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, maxDpr));
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -175,6 +179,7 @@ export class WalkthroughEngine {
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
     this.renderer.domElement.style.outline = 'none';
+    this.renderer.domElement.style.touchAction = 'none';
     container.appendChild(this.renderer.domElement);
 
     // 2. Scene (dark neutral exterior background, no hazy indoor fog)
@@ -250,6 +255,14 @@ export class WalkthroughEngine {
     this.updateZoneAndPrompt();
   }
 
+  public setVirtualMove(strafe: number, forward: number): void {
+    this.virtualStrafe = Math.max(-1, Math.min(1, strafe));
+    this.virtualForward = Math.max(-1, Math.min(1, forward));
+    if (Math.abs(this.virtualStrafe) > 0.02 || Math.abs(this.virtualForward) > 0.02) {
+      this.glideActive = false;
+    }
+  }
+
   private findNearestDoor(maxDist: number): InteractiveDoor | null {
     let best: InteractiveDoor | null = null;
     let bestDist = maxDist;
@@ -293,29 +306,33 @@ export class WalkthroughEngine {
   };
 
   private onPointerDown = (e: PointerEvent) => {
-    if (e.button !== 0) return;
-    this.isDragging = true;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (this.lookPointerId !== null) return;
+    this.lookPointerId = e.pointerId;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
     this.glideActive = false;
   };
 
   private onPointerMove = (e: PointerEvent) => {
-    if (!this.isDragging || this.controls.isLocked) return;
+    if (this.lookPointerId !== e.pointerId || this.controls.isLocked) return;
     const dx = e.clientX - this.lastPointerX;
     const dy = e.clientY - this.lastPointerY;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
 
+    const sens = e.pointerType === 'touch' ? 0.0044 : 0.0028;
     _euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
-    _euler.y -= dx * 0.0028;
-    _euler.x -= dy * 0.0028;
+    _euler.y -= dx * sens;
+    _euler.x -= dy * sens;
     _euler.x = Math.max(-Math.PI * 0.46, Math.min(Math.PI * 0.46, _euler.x));
     this.camera.quaternion.setFromEuler(_euler);
   };
 
-  private onPointerUp = () => {
-    this.isDragging = false;
+  private onPointerUp = (e: PointerEvent) => {
+    if (this.lookPointerId === e.pointerId) {
+      this.lookPointerId = null;
+    }
   };
 
   private onResize = () => {
@@ -345,7 +362,9 @@ export class WalkthroughEngine {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('resize', this.onResize);
+    window.visualViewport?.addEventListener('resize', this.onResize);
     window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerUp);
 
     const dom = this.renderer.domElement;
     dom.addEventListener('pointerdown', this.onPointerDown);
@@ -413,13 +432,16 @@ export class WalkthroughEngine {
       return;
     }
 
-    // First-person WASD / Arrow movement
-    const forwardInput =
+    // First-person WASD / Arrow + Virtual Mobile Joystick movement
+    const keyForward =
       Number(Boolean(this.keys['KeyW'] || this.keys['ArrowUp'])) -
       Number(Boolean(this.keys['KeyS'] || this.keys['ArrowDown']));
-    const strafeInput =
+    const keyStrafe =
       Number(Boolean(this.keys['KeyD'] || this.keys['ArrowRight'])) -
       Number(Boolean(this.keys['KeyA'] || this.keys['ArrowLeft']));
+
+    const forwardInput = keyForward !== 0 ? keyForward : this.virtualForward;
+    const strafeInput = keyStrafe !== 0 ? keyStrafe : this.virtualStrafe;
 
     this.camera.getWorldDirection(_forward);
     _forward.y = 0;
@@ -429,7 +451,8 @@ export class WalkthroughEngine {
     _moveDir.set(0, 0, 0);
     _moveDir.addScaledVector(_forward, forwardInput);
     _moveDir.addScaledVector(_right, strafeInput);
-    if (_moveDir.lengthSq() > 1e-6) _moveDir.normalize();
+    const inputMag = _moveDir.length();
+    if (inputMag > 1) _moveDir.divideScalar(inputMag);
 
     const speed = this.keys['ShiftLeft'] || this.keys['ShiftRight'] ? 3.8 : 2.35;
     const targetVx = _moveDir.x * speed;
@@ -526,7 +549,9 @@ export class WalkthroughEngine {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('resize', this.onResize);
+    window.visualViewport?.removeEventListener('resize', this.onResize);
     window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerUp);
 
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointerdown', this.onPointerDown);
