@@ -1,0 +1,6 @@
+{
+  "name": "WIJ WEST - Gelijke kansen in Delft (3D Walkthrough)",
+  "description": "Interactive 3D WebGL first-person walkthrough of the WIJ WEST community space in Delft.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
