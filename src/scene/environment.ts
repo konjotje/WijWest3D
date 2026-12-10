@@ -5,6 +5,7 @@ import {
   GeometryTracker,
   create3DWallSign,
   createConferenceEnsemble,
+  createKeyboardAndMouse,
   createKitchenette,
   createLoungeEnsemble,
   createMeetingChair,
@@ -14,8 +15,8 @@ import {
   createSingleWorkstation,
   createStandeeBanner,
   createStorageRack,
+  createWallMonitor,
   createWorkstationCluster,
-  createDesktopPC,
 } from './furniture';
 
 export interface InteractiveDoor {
@@ -1006,29 +1007,39 @@ export function buildWijWestEnvironment(
       collider: doorCollider,
     });
 
-    // Framed Poster on Rear Wall
+    // Framed Poster centered on Rear Wall
     const frameMesh = new THREE.Mesh(
       geos.track(new THREE.BoxGeometry(0.96, 1.24, 0.03)),
       mats.blackAluminum
     );
-    frameMesh.position.set(cx, 1.88, zBack + 0.02);
+    frameMesh.position.set(cx, 1.86, zBack + 0.02);
     scene.add(frameMesh);
 
     const posterMesh = new THREE.Mesh(
       geos.track(new THREE.PlaneGeometry(0.9, 1.18)),
       posterMat
     );
-    posterMesh.position.set(cx, 1.88, zBack + 0.038);
+    posterMesh.position.set(cx, 1.86, zBack + 0.038);
     scene.add(posterMesh);
 
-    // Interior Meeting Table & 4 Chairs
-    const tblW = 1.75;
-    const tblD = 0.85;
+    // Room Z-center (middle between rear wall and glass front)
+    const cz = (zBack + zFront) / 2; // -2.64
+
+    // Wall-mounted Monitor on the LEFT wall (x = xMin + 0.066), centered in Z above the table
+    const wallMonitor = createWallMonitor(mats, geos);
+    wallMonitor.position.set(xMin + 0.066, 1.48, cz);
+    wallMonitor.rotation.y = Math.PI / 2;
+    scene.add(wallMonitor);
+
+    // Interior Meeting Table in the middle of the room (Z = cz), pushed flush against the LEFT wall
+    const tblW = 1.75; // extends along X into the center of the room
+    const tblD = 0.85; // width along Z
+    const tblX = xMin + 0.064 + tblW / 2 + 0.01;
     const tblTop = new THREE.Mesh(
       geos.track(new THREE.BoxGeometry(tblW, 0.036, tblD)),
       mats.oakTableTop
     );
-    tblTop.position.set(cx, 0.73, -2.72);
+    tblTop.position.set(tblX, 0.73, cz);
     tblTop.castShadow = true;
     tblTop.receiveShadow = true;
     scene.add(tblTop);
@@ -1036,40 +1047,39 @@ export function buildWijWestEnvironment(
     const tblLegGeo = geos.track(new THREE.BoxGeometry(0.04, 0.71, tblD - 0.1));
     for (const sx of [-tblW / 2 + 0.08, tblW / 2 - 0.08]) {
       const leg = new THREE.Mesh(tblLegGeo, mats.cabinetWhite);
-      leg.position.set(cx + sx, 0.355, -2.72);
+      leg.position.set(tblX + sx, 0.355, cz);
       leg.castShadow = true;
       scene.add(leg);
     }
 
-    // 2 Desktop PCs on table
-    for (const pcx of [-0.45, 0.45]) {
-      const pc = createDesktopPC(mats, geos);
-      pc.position.set(cx + pcx, 0.75, -2.84);
-      scene.add(pc);
+    // Keyboard & Mouse on the table facing the left-wall monitor (-X)
+    const kbMouse = createKeyboardAndMouse(mats, geos);
+    kbMouse.position.set(xMin + 0.56, 0.748, cz);
+    kbMouse.rotation.y = Math.PI / 2;
+    scene.add(kbMouse);
+
+    // 4 Grey Chairs along both long sides of the table (2 back/north, 2 front/south)
+    for (const chx of [-0.42, 0.42]) {
+      const cNorth = createMeetingChair(mats, geos, mats.fabricGrey);
+      cNorth.position.set(tblX + chx, 0, cz - tblD / 2 - 0.22);
+      scene.add(cNorth);
+
+      const cSouth = createMeetingChair(mats, geos, mats.fabricGrey);
+      cSouth.position.set(tblX + chx, 0, cz + tblD / 2 + 0.22);
+      cSouth.rotation.y = Math.PI;
+      scene.add(cSouth);
     }
 
-    // 4 Grey Chairs (2 front facing back, 2 back facing front)
-    for (const chx of [-0.45, 0.45]) {
-      const cF = createMeetingChair(mats, geos, mats.fabricGrey);
-      cF.position.set(cx + chx, 0, -2.14);
-      cF.rotation.y = Math.PI;
-      scene.add(cF);
+    collisions.addCentered(`${id}-table`, tblX, cz, tblW + 0.16, tblD + 0.62);
 
-      const cB = createMeetingChair(mats, geos, mats.fabricGrey);
-      cB.position.set(cx + chx, 0, -3.32);
-      scene.add(cB);
-    }
+    // Corner floor plant in rear-right corner + small plant on table
+    const pCorner = createPottedPlant(mats, geos, 'tall');
+    pCorner.position.set(xMax - 0.42, 0, -3.74);
+    scene.add(pCorner);
 
-    collisions.addCentered(`${id}-table`, cx, -2.72, tblW + 0.15, tblD + 0.55);
-
-    // Two Corner Plants inside each cubicle (offset cleanly from solid white side walls)
-    const pL = createPottedPlant(mats, geos, 'medium');
-    pL.position.set(xMin + 0.45, 0, -3.72);
-    scene.add(pL);
-
-    const pR = createPottedPlant(mats, geos, 'tall');
-    pR.position.set(xMax - 0.45, 0, -3.72);
-    scene.add(pR);
+    const pDesk = createPottedPlant(mats, geos, 'small');
+    pDesk.position.set(tblX + 0.64, 0.748, cz - 0.22);
+    scene.add(pDesk);
   }
 
   buildMeetingCubicle(

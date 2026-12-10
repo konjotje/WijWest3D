@@ -293,6 +293,136 @@ export function createDesktopPC(mats: MaterialLibrary, geos: GeometryTracker): T
 }
 
 /**
+ * Sleek Open Laptop (Aluminum deck + angled screen + wireless mouse)
+ */
+export function createLaptop(mats: MaterialLibrary, geos: GeometryTracker): THREE.Group {
+  const group = new THREE.Group();
+
+  // Aluminum base deck
+  const baseGeo = geos.track(new THREE.BoxGeometry(0.36, 0.012, 0.24));
+  const base = new THREE.Mesh(baseGeo, mats.brushedSteel);
+  base.position.set(0, 0.006, 0);
+  base.castShadow = true;
+  group.add(base);
+
+  // Recessed black keyboard + trackpad
+  const kbGeo = geos.track(new THREE.BoxGeometry(0.3, 0.004, 0.11));
+  const kb = new THREE.Mesh(kbGeo, mats.plasticBlack);
+  kb.position.set(0, 0.013, -0.025);
+  group.add(kb);
+
+  const tpGeo = geos.track(new THREE.BoxGeometry(0.1, 0.003, 0.065));
+  const tp = new THREE.Mesh(tpGeo, mats.blackAluminum);
+  tp.position.set(0, 0.0125, 0.068);
+  group.add(tp);
+
+  // Hinged screen lid tilted open ~108 deg
+  const lidPivot = new THREE.Group();
+  lidPivot.position.set(0, 0.012, -0.115);
+  lidPivot.rotation.x = -0.32;
+
+  const lidShell = new THREE.Mesh(
+    geos.track(new THREE.BoxGeometry(0.36, 0.23, 0.008)),
+    mats.brushedSteel
+  );
+  lidShell.position.set(0, 0.115, -0.004);
+  lidShell.castShadow = true;
+  lidPivot.add(lidShell);
+
+  const bezel = new THREE.Mesh(
+    geos.track(new THREE.BoxGeometry(0.348, 0.218, 0.004)),
+    mats.plasticBlack
+  );
+  bezel.position.set(0, 0.115, 0.001);
+  lidPivot.add(bezel);
+
+  const screen = new THREE.Mesh(
+    geos.track(new THREE.PlaneGeometry(0.326, 0.198)),
+    mats.monitorDisplay
+  );
+  screen.position.set(0, 0.115, 0.0035);
+  lidPivot.add(screen);
+
+  group.add(lidPivot);
+
+  // Compact wireless mouse beside laptop
+  const mouse = new THREE.Mesh(
+    geos.track(new THREE.BoxGeometry(0.055, 0.018, 0.095)),
+    mats.plasticBlack
+  );
+  mouse.position.set(0.24, 0.009, 0.02);
+  group.add(mouse);
+
+  return group;
+}
+
+/**
+ * Keyboard, Mouse & Desk Pad for Meeting Table
+ */
+export function createKeyboardAndMouse(
+  mats: MaterialLibrary,
+  geos: GeometryTracker
+): THREE.Group {
+  const group = new THREE.Group();
+
+  const pad = new THREE.Mesh(
+    geos.track(new THREE.BoxGeometry(0.66, 0.004, 0.28)),
+    mats.fabricDarkCharcoal
+  );
+  pad.position.set(0.04, 0.002, 0);
+  group.add(pad);
+
+  const kb = new THREE.Mesh(
+    geos.track(new THREE.BoxGeometry(0.38, 0.014, 0.13)),
+    mats.plasticBlack
+  );
+  kb.position.set(-0.04, 0.01, 0);
+  kb.castShadow = true;
+  group.add(kb);
+
+  const mouse = new THREE.Mesh(
+    geos.track(new THREE.BoxGeometry(0.06, 0.022, 0.1)),
+    mats.plasticBlack
+  );
+  mouse.position.set(0.24, 0.014, 0);
+  mouse.castShadow = true;
+  group.add(mouse);
+
+  return group;
+}
+
+/**
+ * Wall-Mounted Widescreen Monitor with VESA Bracket
+ */
+export function createWallMonitor(mats: MaterialLibrary, geos: GeometryTracker): THREE.Group {
+  const group = new THREE.Group();
+
+  const bracket = new THREE.Mesh(
+    geos.track(new THREE.BoxGeometry(0.24, 0.18, 0.045)),
+    mats.blackAluminum
+  );
+  bracket.position.set(0, 0, 0.0225);
+  group.add(bracket);
+
+  const housing = new THREE.Mesh(
+    geos.track(new THREE.BoxGeometry(1.06, 0.61, 0.032)),
+    mats.plasticBlack
+  );
+  housing.position.set(0, 0, 0.054);
+  housing.castShadow = true;
+  group.add(housing);
+
+  const screen = new THREE.Mesh(
+    geos.track(new THREE.PlaneGeometry(1.0, 0.55)),
+    mats.monitorDisplay
+  );
+  screen.position.set(0, 0, 0.072);
+  group.add(screen);
+
+  return group;
+}
+
+/**
  * Brochure / Leaflet lying on table
  */
 export function createBrochure(mats: MaterialLibrary, geos: GeometryTracker): THREE.Mesh {
@@ -409,11 +539,11 @@ export function createReceptionDesk(
   logoMesh.position.set(0, 0.56, d / 2 + 0.032);
   group.add(logoMesh);
 
-  // Reception PC Monitor (facing staff behind desk)
-  const pc = createDesktopPC(mats, geos);
-  pc.position.set(-0.08, 1.07, -0.08);
-  pc.rotation.y = Math.PI;
-  group.add(pc);
+  // Reception Laptop (facing staff behind desk)
+  const laptop = createLaptop(mats, geos);
+  laptop.position.set(-0.08, 1.07, -0.06);
+  laptop.rotation.y = Math.PI;
+  group.add(laptop);
 
   // Colorful Flower Bouquet in Clear Glass Vase (on right corner of reception desk)
   const vaseGroup = new THREE.Group();
